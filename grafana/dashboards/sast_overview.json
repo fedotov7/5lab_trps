@@ -1,0 +1,158 @@
+{
+  "uid": "sast-overview",
+  "title": "SAST Overview",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Активность API (RPS)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (path) (rate(http_requests_total[1m]))"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Время отклика (p95)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Ошибки 4xx/5xx",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (path, status) (increase(http_requests_total{status=~\"4..|5..\"}[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Сканирования и находки",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sast_scans_executed_total"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (severity) (sast_findings_detected_total)"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Данные в БД",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sast_projects_total"
+        },
+        {
+          "refId": "B",
+          "expr": "sast_rules_total"
+        },
+        {
+          "refId": "C",
+          "expr": "sast_scans_total"
+        },
+        {
+          "refId": "D",
+          "expr": "sast_findings_total"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Отклонённые правила и ошибки клиента",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sast_rules_rejected_total"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(http_requests_total{status=~\"4..\"})"
+        }
+      ]
+    }
+  ]
+}

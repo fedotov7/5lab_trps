@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # Этап 1. Сборка: установка зависимостей и статическая проверка кода
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Установка зависимостей
+        run: |
+          pip install -r requirements.txt
+          pip install flake8
+      - name: Проверка компиляции
+        run: python -m compileall -q app
+      - name: Проверка стиля (flake8)
+        run: flake8 app tests scripts
+
+  # Этап 2. Тестирование: модульные + интеграционные (testcontainers), покрытие, отчёт
+  test:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: pip install -r requirements.txt
+      - name: Запуск тестов с покрытием
+        run: pytest -v --cov=app --cov-report=term-missing --junitxml=report.xml
+      - name: Сохранение отчёта о тестах
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: report.xml
+
+  # Этап 3. Docker: сборка образа и проверка работоспособности контейнера
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Проверка docker-compose.yml
+        run: docker compose config -q
+      - name: Сборка образа
+        run: docker build -t sast-analyzer:ci .
+      - name: Проверка контейнера (запрос /health и /metrics)
+        run: |
+          docker run -d --name sast -p 8000:8000 sast-analyzer:ci
+          for i in $(seq 1 20); do
+            if curl -fs http://localhost:8000/health; then
+              echo
+              curl -fs http://localhost:8000/metrics | head -n 5
+              docker rm -f sast
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs sast
+          exit 1
